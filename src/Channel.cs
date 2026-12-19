@@ -22,7 +22,7 @@ sealed class Frames : IDisposable {
     int pidCol=-1,msCol=-1,chainCol=-1;
     Process pm;
     long retry;
-    const string Session="SystemWatchFrames";
+    const string Session="PeekStatsFrames";
     static readonly string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         @"NVIDIA Corporation\FrameViewSDK\bin\PresentMon_x64.exe");
     public void Feed(string line){
@@ -113,12 +113,12 @@ sealed class Frames : IDisposable {
 
 // Service publishes a small read-only snapshot without writing to disk every half second.
 sealed class Channel : IDisposable {
-    const string Name=@"Global\SystemWatchMetrics1";
+    const string Name=@"Global\PeekStatsMetrics1";
     MemoryMappedFile map;
     MemoryMappedViewAccessor view;
     EventWaitHandle request;
     long sequence;
-    public Channel(bool server,bool test=false){ string Name=test?@"Local\SystemWatchTest":Channel.Name;
+    public Channel(bool server,bool test=false){ string Name=test?@"Local\PeekStatsTest":Channel.Name;
         if(server){
             var users=new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid,null);
             var acl=new MemoryMappedFileSecurity();

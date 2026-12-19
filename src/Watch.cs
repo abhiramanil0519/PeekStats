@@ -75,7 +75,7 @@ class Watch : ServiceBase {
     ManualResetEvent stop=new ManualResetEvent(false);
     Thread worker,intel,providers,probe;
     Channel channel;
-    const string ExitName=@"Global\SystemWatchOverlayShutdown";
+    const string ExitName=@"Global\PeekStatsOverlayShutdown";
     EventWaitHandle exitOverlay;
     protected override void OnStart(string[] args){
         stop.Reset();
@@ -121,7 +121,7 @@ class Watch : ServiceBase {
     }
     protected override void OnStop(){exitOverlay.Set();exitOverlay.Dispose();stop.Set();probe.Join(1600);providers.Join(1000);intel.Join(1500);if(worker.Join(8000))channel.Dispose();}
     [STAThread] static void Main(string[] args){
-        if(args.Length>0 && args[0]=="service"){Run(new Watch{ServiceName="SystemWatch"});return;}
+        if(args.Length>0 && args[0]=="service"){Run(new Watch{ServiceName="PeekStats"});return;}
         if(args.Length>0 && args[0]=="temperature"){
             string temp=Sensors.CpuTemp();
             Console.WriteLine("CPU temperature: "+temp+"  "+Sensors.Status);
@@ -142,13 +142,13 @@ class Watch : ServiceBase {
         if(args.Length>0 && args[0]=="check"){
             try{Overlay.Check();}
             catch(Exception error){
-                Console.Error.WriteLine("SystemWatch check failed: "+error);
+                Console.Error.WriteLine("PeekStats check failed: "+error);
                 Environment.ExitCode=1;
             }
             return;
         }
         bool first;
-        using(var singleton=new Mutex(true,@"Local\SystemWatchOverlay",out first)){
+        using(var singleton=new Mutex(true,@"Local\PeekStatsOverlay",out first)){
             if(first){
                 using(var overlay=new Overlay()){
                     overlay.StartHidden();
@@ -221,7 +221,7 @@ class Watch : ServiceBase {
             // Register on the hidden window before starting the message loop.
             hot=RegisterHotKey(Handle,1,0x4007,0xBA);
             if(Environment.GetCommandLineArgs().Length==1){
-                if(!hot)MessageBox.Show("The SystemWatch shortcut is in use. Free Ctrl + Shift + Alt + ; and sign in again.","SystemWatch");
+                if(!hot)MessageBox.Show("The PeekStats shortcut is in use. Free Ctrl + Shift + Alt + ; and sign in again.","PeekStats");
                 var shutdown=new Thread(delegate(){
                     try{
                         using(var ev=EventWaitHandle.OpenExisting(ExitName,System.Security.AccessControl.EventWaitHandleRights.Synchronize)){

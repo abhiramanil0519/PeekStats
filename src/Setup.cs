@@ -9,8 +9,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 class Setup : Form {
-    const string Product="{7E5E8617-CA32-4181-81CC-B31469E0C3C2}";
-    static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"SystemWatch");
+    const string Product="{C156AED5-97E7-4C53-A950-B568BC6F9568}";
+    static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"PeekStats");
     static readonly Color Ink=Color.FromArgb(239,245,251),Muted=Color.FromArgb(175,188,205),
         Mint=Color.FromArgb(98,235,197),Plate=Color.FromArgb(31,41,56);
     readonly Label title,copy,note;
@@ -56,23 +56,23 @@ class Setup : Form {
         Controls.Add(link);
     }
     public Setup(bool preview){
-        Text="SystemWatch Setup";
+        Text="PeekStats Setup";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.FixedSingle;MinimizeBox=false;MaximizeBox=false;
         StartPosition=FormStartPosition.CenterScreen;
         AutoScaleMode=AutoScaleMode.None;
         ClientSize=new Size(576,476);DoubleBuffered=true;
         BackColor=Color.FromArgb(16,23,34);
-        TextAt("SystemWatch",82,30,260,29,20,Ink,true);
-        TextAt("1.0.0   /   WINDOWS x64",387,38,175,22,12,Muted,true);
-        title=TextAt("Install SystemWatch",31,90,520,44,30,Ink,true);
+        TextAt("PeekStats",82,30,260,29,20,Ink,true);
+        TextAt("1.0.1   /   WINDOWS x64",387,38,175,22,12,Muted,true);
+        title=TextAt("Install PeekStats",31,90,520,44,30,Ink,true);
         copy=TextAt("Monitor your SSD and PC performance. The service starts with Windows, and the overlays stay hidden until you turn them on.",33,141,511,59,15,Muted);
         var card=new Panel{Bounds=new Rectangle(34,209,508,76),BackColor=Plate};
         Controls.Add(card);
         var keys=TextAt("Ctrl  +  Shift  +  Alt  +  ;",15,10,470,29,18,Mint,true);
         var desc=TextAt("Press to cycle through SSD only, both panels, then hidden.",16,42,478,27,14,Ink);
         keys.Parent=card;desc.Parent=card;
-        note=TextAt("Windows will ask for administrator approval. You can uninstall SystemWatch from Settings > Apps.",33,300,511,47,14,Muted);
+        note=TextAt("Windows will ask for administrator approval. You can uninstall PeekStats from Settings > Apps.",33,300,511,47,14,Muted);
         progress=new ProgressBar{Bounds=new Rectangle(34,382,508,4),Visible=false,Style=ProgressBarStyle.Marquee};
         Controls.Add(progress);
         back=MakeButton("Cancel",293,Plate,Ink);
@@ -83,7 +83,7 @@ class Setup : Form {
         bool runtime=Directory.Exists(Path.Combine(Path.GetDirectoryName(Folder),"dotnet","shared","Microsoft.NETCore.App")) &&
             Directory.GetDirectories(Path.Combine(Path.GetDirectoryName(Folder),"dotnet","shared","Microsoft.NETCore.App"),"10.*").Length>0;
         bool driver=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO")!=null;
-        if(preview && Environment.GetEnvironmentVariable("SYSTEMWATCH_PREVIEW_BASIC")=="1"){runtime=false;driver=false;}
+        if(preview && Environment.GetEnvironmentVariable("PEEKSTATS_PREVIEW_BASIC")=="1"){runtime=false;driver=false;}
         if(!runtime || !driver){
             note.Text="For more CPU readings, add the components below before setup. Basic monitoring works without them.";
             int x=34;
@@ -93,10 +93,10 @@ class Setup : Form {
         if(!preview){
             int build;
             int.TryParse(Convert.ToString(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","0")),out build);
-            if(build<10240)Complete("Unsupported Windows version","SystemWatch needs Windows 10 or Windows 11 on an x64 PC.");
-            else if(MsiQueryProductState(Product)==5)Complete("Already installed","SystemWatch is installed. Use Windows Settings > Apps to remove it.");
-            else if(Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\SystemWatch")!=null)
-                Complete("Existing service found","This PC already has a SystemWatch service. Keep your current copy or remove it with its original uninstaller before installing this edition.");
+            if(build<10240)Complete("Unsupported Windows version","PeekStats needs Windows 10 or Windows 11 on an x64 PC.");
+            else if(MsiQueryProductState(Product)==5)Complete("Already installed","PeekStats is installed. Use Windows Settings > Apps to remove it.");
+            else if(Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PeekStats")!=null)
+                Complete("Existing service found","This PC already has a PeekStats service. Keep your current copy or remove it with its original uninstaller before installing this edition.");
         }
         using(Graphics g=CreateGraphics()){
             float scale=g.DpiX/96f;
@@ -121,12 +121,12 @@ class Setup : Form {
     void Complete(string heading,string message){
         busy=false;done=true;progress.Visible=false;title.Text=heading;copy.Text=message;
         action.Text="Close";action.Enabled=true;back.Visible=false;CancelButton=action;
-        note.Text="SystemWatch runs locally. Unsupported readings appear as a dash.";
+        note.Text="PeekStats runs locally. Unsupported readings appear as a dash.";
     }
     static int Install(string log){
-        string tmp=Path.Combine(Path.GetTempPath(),"SystemWatch-"+Guid.NewGuid().ToString("N")+".msi");
+        string tmp=Path.Combine(Path.GetTempPath(),"PeekStats-"+Guid.NewGuid().ToString("N")+".msi");
         try{
-            using(var source=typeof(Setup).Assembly.GetManifestResourceStream("SystemWatch.msi"))
+            using(var source=typeof(Setup).Assembly.GetManifestResourceStream("PeekStats.msi"))
             using(var dest=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None))source.CopyTo(dest);
             using(var guard=File.Open(tmp,FileMode.Open,FileAccess.Read,FileShare.Read))
             using(var p=Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"msiexec.exe"),
@@ -137,17 +137,17 @@ class Setup : Form {
     }
     async void RunSetup(){
         busy=true;back.Enabled=false;action.Enabled=false;progress.Visible=true;
-        title.Text="Installing SystemWatch";copy.Text="Approve the Windows prompt to install the service and overlay.";
-        string log=Path.Combine(Path.GetTempPath(),"SystemWatch-"+Guid.NewGuid().ToString("N")+".log");
+        title.Text="Installing PeekStats";copy.Text="Approve the Windows prompt to install the service and overlay.";
+        string log=Path.Combine(Path.GetTempPath(),"PeekStats-"+Guid.NewGuid().ToString("N")+".log");
         try{
             int code=await Task.Run(()=>Install(log));
-            if(code==3010){Complete("Restart required","Restart Windows to finish installing SystemWatch.");return;}
+            if(code==3010){Complete("Restart required","Restart Windows to finish installing PeekStats.");return;}
             if(code==1602){Complete("Installation canceled","Run setup again whenever you are ready.");return;}
             if(code!=0){Complete("Installation failed","Windows Installer returned "+code+". The installation log is in your temporary folder.");MessageBox.Show("Log file saved at "+log);return;}
-            try{Process.Start(new ProcessStartInfo(Path.Combine(Folder,"SystemWatch.exe")){WorkingDirectory=Folder,WindowStyle=ProcessWindowStyle.Hidden});}
+            try{Process.Start(new ProcessStartInfo(Path.Combine(Folder,"PeekStats.exe")){WorkingDirectory=Folder,WindowStyle=ProcessWindowStyle.Hidden});}
             catch{Complete("Installed","Sign out and back in to start the overlay.");return;}
-            Complete("SystemWatch is ready","The overlays start hidden. Press the shortcut below to see your first panel.");
-            note.Text="Find Guide.txt in the SystemWatch folder under Program Files.";
+            Complete("PeekStats is ready","The overlays start hidden. Press the shortcut below to see your first panel.");
+            note.Text="Find Guide.txt in the PeekStats folder under Program Files.";
         }catch(Exception e){Complete("Setup stopped",e.Message);}
     }
 }

@@ -1,4 +1,4 @@
-SystemWatch 1.0.0  |  Windows x64
+PeekStats 1.0.1  |  Windows x64
 
 Press Ctrl + Shift + Alt + ; to cycle through SSD, both panels and hidden.
 The overlays start hidden each time you sign in. If another program uses
@@ -7,7 +7,7 @@ on a US keyboard, or the equivalent OEM_1 key on other layouts.
 
 The SSD panel reads the Windows drive. NVMe firmware supplies temperature
 and whole-percent endurance used. Some storage controllers hide these
-counters. SystemWatch does not estimate fractional wear from host writes.
+counters. PeekStats does not estimate fractional wear from host writes.
 
 Windows supplies memory and processor usage. GPU monitoring targets a
 single NVIDIA GPU. FPS uses the foreground process and NVIDIA FrameView's
@@ -23,6 +23,6 @@ is unnecessary. Availability varies by processor and firmware.
 https://dotnet.microsoft.com/download/dotnet/10.0
 https://pawnio.eu/
 
-SystemWatch runs a Windows service and a per-user overlay. To remove both,
-uninstall SystemWatch from Windows Settings > Apps. Separately installed
+PeekStats runs a Windows service and a per-user overlay. To remove both,
+uninstall PeekStats from Windows Settings > Apps. Separately installed
 drivers, runtimes and vendor software remain installed.

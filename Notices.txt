@@ -1,4 +1,4 @@
-SystemWatch third-party notices
+PeekStats third-party notices
 
 LibreHardwareMonitorLib 0.9.6
 Copyright LibreHardwareMonitor contributors. Distributed unmodified under
@@ -36,4 +36,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Third-party hardware and product names identify compatible sources.
-SystemWatch is independent of these vendors.
+PeekStats is independent of these vendors.

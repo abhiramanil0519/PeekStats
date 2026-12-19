@@ -1,4 +1,4 @@
-name: Build SystemWatch
+name: Build PeekStats
 on:
   push:
     branches: [main]
@@ -41,7 +41,7 @@ jobs:
         with:
           name: unsigned-binaries
           path: |
-            build/SystemWatch.exe
+            build/PeekStats.exe
             build/CpuProbe.dll
           if-no-files-found: error
       - name: Request SignPath approval for binaries
@@ -60,7 +60,7 @@ jobs:
       - name: Require valid timestamped signatures on binaries
         if: env.SIGN == 'true'
         run: |
-          foreach ($file in @('SystemWatch.exe', 'CpuProbe.dll')) {
+          foreach ($file in @('PeekStats.exe', 'CpuProbe.dll')) {
             $source = "signed/binaries/$file"
             $sig = Get-AuthenticodeSignature -FilePath $source
             if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate) { throw "Invalid or missing signature for $file" }
@@ -75,7 +75,7 @@ jobs:
         with:
           name: unsigned-msi
           path: |
-            build/SystemWatch.msi
+            build/PeekStats.msi
           if-no-files-found: error
       - name: Request SignPath approval for msi
         if: env.SIGN == 'true'
@@ -93,7 +93,7 @@ jobs:
       - name: Require valid timestamped signatures on msi
         if: env.SIGN == 'true'
         run: |
-          foreach ($file in @('SystemWatch.msi')) {
+          foreach ($file in @('PeekStats.msi')) {
             $source = "signed/msi/$file"
             $sig = Get-AuthenticodeSignature -FilePath $source
             if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate) { throw "Invalid or missing signature for $file" }
@@ -108,7 +108,7 @@ jobs:
         with:
           name: unsigned-setup
           path: |
-            dist/SystemWatch-Setup-x64.exe
+            dist/PeekStats-Setup-x64.exe
           if-no-files-found: error
       - name: Request SignPath approval for setup
         if: env.SIGN == 'true'
@@ -126,7 +126,7 @@ jobs:
       - name: Require valid timestamped signatures on setup
         if: env.SIGN == 'true'
         run: |
-          foreach ($file in @('SystemWatch-Setup-x64.exe')) {
+          foreach ($file in @('PeekStats-Setup-x64.exe')) {
             $source = "signed/setup/$file"
             $sig = Get-AuthenticodeSignature -FilePath $source
             if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate) { throw "Invalid or missing signature for $file" }
@@ -139,7 +139,7 @@ jobs:
       - name: Save distributable
         uses: actions/upload-artifact@v7
         with:
-          name: SystemWatch-${{ env.SIGN == 'true' && 'signed' || 'unsigned' }}
+          name: PeekStats-${{ env.SIGN == 'true' && 'signed' || 'unsigned' }}
           path: dist/
           if-no-files-found: error
 
@@ -153,7 +153,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: SystemWatch-${{ inputs.mode == 'signed-draft' && 'signed' || 'unsigned' }}
+          name: PeekStats-${{ inputs.mode == 'signed-draft' && 'signed' || 'unsigned' }}
           path: release
       - name: Draft release for maintainer review
         shell: pwsh
@@ -161,6 +161,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STATUS: ${{ inputs.mode == 'signed-draft' && 'Signed' || 'Unsigned' }}
         run: |
-          $version = (Get-Item release/SystemWatch-Setup-x64.exe).VersionInfo.FileVersionRaw.ToString(3)
+          $version = (Get-Item release/PeekStats-Setup-x64.exe).VersionInfo.FileVersionRaw.ToString(3)
           $notes = "$env:STATUS build for Windows x64. Monitor NVMe health, CPU, GPU, RAM and foreground frame rates. Run setup and press Ctrl + Shift + Alt + ; to cycle panels. [Code signing policy](https://github.com/abhiramanil0519/PeekStats#code-signing-policy)"
-          gh release create "v$version" release/SystemWatch-Setup-x64.exe release/SHA256.txt --repo "$env:GITHUB_REPOSITORY" --draft --target "$env:GITHUB_SHA" --title "SystemWatch $version" --notes "$notes"
+          gh release create "v$version" release/PeekStats-Setup-x64.exe release/SHA256.txt --repo "$env:GITHUB_REPOSITORY" --draft --target "$env:GITHUB_SHA" --title "PeekStats $version" --notes "$notes"

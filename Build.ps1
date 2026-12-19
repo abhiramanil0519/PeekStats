@@ -12,7 +12,7 @@ foreach($name in $hashes.Keys){
 }
 $csc="$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if($Stage -in 'All','Binaries'){
-    & $csc /nologo /platform:x64 /target:winexe /r:System.ServiceProcess.dll /r:System.Management.dll /win32icon:src\Watch.ico /out:build\SystemWatch.exe src\Watch.cs src\Sensors.cs src\Telemetry.cs src\Channel.cs src\CpuSources.cs src\Version.cs
+    & $csc /nologo /platform:x64 /target:winexe /r:System.ServiceProcess.dll /r:System.Management.dll /win32icon:src\Watch.ico /out:build\PeekStats.exe src\Watch.cs src\Sensors.cs src\Telemetry.cs src\Channel.cs src\CpuSources.cs src\Version.cs
     if($LASTEXITCODE){throw 'Monitor build failed'}
     & $csc /nologo /platform:x64 /target:exe /out:build\CpuProbe.dll src\CpuProbe.cs src\Version.cs
     if($LASTEXITCODE){throw 'Sensor build failed'}
@@ -22,9 +22,9 @@ if($Stage -in 'All','Msi'){
     if($LASTEXITCODE){throw 'MSI packaging failed'}
 }
 if($Stage -in 'All','Setup'){
-    & $csc /nologo /platform:x64 /target:winexe /win32icon:src\Watch.ico /resource:build\SystemWatch.msi,SystemWatch.msi /out:dist\SystemWatch-Setup-x64.exe src\Version.cs src\Setup.cs
+    & $csc /nologo /platform:x64 /target:winexe /win32icon:src\Watch.ico /resource:build\PeekStats.msi,PeekStats.msi /out:dist\PeekStats-Setup-x64.exe src\Version.cs src\Setup.cs
     if($LASTEXITCODE){throw 'Setup build failed'}
 }
 if($Stage -in 'All','Checksum'){
-    Get-FileHash dist\SystemWatch-Setup-x64.exe | ForEach-Object { $_.Hash+'  SystemWatch-Setup-x64.exe' } | Set-Content dist\SHA256.txt -Encoding ASCII
+    Get-FileHash dist\PeekStats-Setup-x64.exe | ForEach-Object { $_.Hash+'  PeekStats-Setup-x64.exe' } | Set-Content dist\SHA256.txt -Encoding ASCII
 }
