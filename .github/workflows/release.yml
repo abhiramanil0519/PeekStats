@@ -1,0 +1,166 @@
+name: Build SystemWatch
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Release type (signing requires SignPath approval)
+        type: choice
+        options: [test, unsigned-draft, signed-draft]
+        default: test
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: powershell
+    env:
+      SIGN: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'signed-draft' && github.ref == 'refs/heads/main' && github.repository == 'abhiramanil0519/PeekStats' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compile the monitor and CPU helper
+        run: .\Build.ps1 -Stage Binaries
+      - name: Upload binaries for signing
+        if: env.SIGN == 'true'
+        id: upload_binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-binaries
+          path: |
+            build/SystemWatch.exe
+            build/CpuProbe.dll
+          if-no-files-found: error
+      - name: Request SignPath approval for binaries
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: binaries
+          github-artifact-id: ${{ steps.upload_binaries.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3000
+          output-artifact-directory: signed/binaries
+      - name: Require valid timestamped signatures on binaries
+        if: env.SIGN == 'true'
+        run: |
+          foreach ($file in @('SystemWatch.exe', 'CpuProbe.dll')) {
+            $source = "signed/binaries/$file"
+            $sig = Get-AuthenticodeSignature -FilePath $source
+            if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate) { throw "Invalid or missing signature for $file" }
+            Copy-Item -LiteralPath $source -Destination "build/$file" -Force
+          }
+      - name: Build Msi
+        run: .\Build.ps1 -Stage Msi
+      - name: Upload msi for signing
+        if: env.SIGN == 'true'
+        id: upload_msi
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-msi
+          path: |
+            build/SystemWatch.msi
+          if-no-files-found: error
+      - name: Request SignPath approval for msi
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: msi
+          github-artifact-id: ${{ steps.upload_msi.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3000
+          output-artifact-directory: signed/msi
+      - name: Require valid timestamped signatures on msi
+        if: env.SIGN == 'true'
+        run: |
+          foreach ($file in @('SystemWatch.msi')) {
+            $source = "signed/msi/$file"
+            $sig = Get-AuthenticodeSignature -FilePath $source
+            if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate) { throw "Invalid or missing signature for $file" }
+            Copy-Item -LiteralPath $source -Destination "build/$file" -Force
+          }
+      - name: Build Setup
+        run: .\Build.ps1 -Stage Setup
+      - name: Upload setup for signing
+        if: env.SIGN == 'true'
+        id: upload_setup
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-setup
+          path: |
+            dist/SystemWatch-Setup-x64.exe
+          if-no-files-found: error
+      - name: Request SignPath approval for setup
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: setup
+          github-artifact-id: ${{ steps.upload_setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3000
+          output-artifact-directory: signed/setup
+      - name: Require valid timestamped signatures on setup
+        if: env.SIGN == 'true'
+        run: |
+          foreach ($file in @('SystemWatch-Setup-x64.exe')) {
+            $source = "signed/setup/$file"
+            $sig = Get-AuthenticodeSignature -FilePath $source
+            if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate) { throw "Invalid or missing signature for $file" }
+            Copy-Item -LiteralPath $source -Destination "dist/$file" -Force
+          }
+      - name: Check packaged files, paths and overlay
+        run: |
+          .\Build.ps1 -Stage Checksum
+          .\Verify.ps1
+      - name: Save distributable
+        uses: actions/upload-artifact@v7
+        with:
+          name: SystemWatch-${{ env.SIGN == 'true' && 'signed' || 'unsigned' }}
+          path: dist/
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'abhiramanil0519/PeekStats' && (inputs.mode == 'unsigned-draft' || inputs.mode == 'signed-draft')
+    runs-on: windows-2022
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: SystemWatch-${{ inputs.mode == 'signed-draft' && 'signed' || 'unsigned' }}
+          path: release
+      - name: Draft release for maintainer review
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ inputs.mode == 'signed-draft' && 'Signed' || 'Unsigned' }}
+        run: |
+          $version = (Get-Item release/SystemWatch-Setup-x64.exe).VersionInfo.FileVersionRaw.ToString(3)
+          $notes = "$env:STATUS build for Windows x64. Monitor NVMe health, CPU, GPU, RAM and foreground frame rates. Run setup and press Ctrl + Shift + Alt + ; to cycle panels. [Code signing policy](https://github.com/abhiramanil0519/PeekStats#code-signing-policy)"
+          gh release create "v$version" release/SystemWatch-Setup-x64.exe release/SHA256.txt --repo "$env:GITHUB_REPOSITORY" --draft --target "$env:GITHUB_SHA" --title "SystemWatch $version" --notes "$notes"

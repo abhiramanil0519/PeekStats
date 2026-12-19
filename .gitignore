@@ -1,0 +1,14 @@
+/build/
+/dist/
+/signed/
+*.pfx
+*.p12
+*.pem
+*.key
+*.log
+.env
+.env.*
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini
